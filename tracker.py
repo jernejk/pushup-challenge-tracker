@@ -313,6 +313,10 @@ def _run_command(cmd, payload, event):
     env = dict(os.environ)
     for k, v in event.items():
         env["PUSHUP_" + k.upper()] = str(v)
+    # Local paths for the command only (kept OUT of the webhook payload) — handy for
+    # e.g. mirroring the log somewhere: cp "$PUSHUP_LOG" /some/dest/
+    env["PUSHUP_DIR"] = HERE or ""
+    env["PUSHUP_LOG"] = LOG or ""
     try:
         # User-configured command from their own config; event JSON on stdin,
         # fields also exposed as PUSHUP_* env vars.

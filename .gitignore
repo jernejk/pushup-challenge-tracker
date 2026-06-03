@@ -12,3 +12,6 @@ __pycache__/
 # Security scan artifacts
 *.sarif
 trivy-results.*
+
+# Install-time defaults (machine-specific)
+defaults.json
