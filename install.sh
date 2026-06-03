@@ -4,7 +4,21 @@
 #   • Claude Code skills    -> ~/.claude/skills/{pushup-log,pushup-setup}
 #   • Codex prompts         -> ~/.codex/prompts/{pushup-log,pushup-setup}.md
 # Re-run after a `git pull` to update. Your data (config/log) is never touched.
+#
+# Options:
+#   --exercise NAME   what you're counting (push-ups, sit-ups, dumbbell curls, …)
+#                     /pushup-log then logs that. Default: push-ups.
 set -euo pipefail
+
+EXERCISE=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --exercise) EXERCISE="${2:-}"; shift 2 ;;
+    --exercise=*) EXERCISE="${1#*=}"; shift ;;
+    -h|--help) grep '^#' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "unknown option: $1" >&2; exit 2 ;;
+  esac
+done
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOME_DIR="$HOME/.config/pushup-challenge"
@@ -17,6 +31,11 @@ mkdir -p "$HOME_DIR"
 cp "$SRC/tracker.py" "$HOME_DIR/tracker.py"
 chmod +x "$HOME_DIR/tracker.py"
 echo "  • tracker.py        → $HOME_DIR/"
+
+if [ -n "$EXERCISE" ]; then
+  printf '{\n  "exercise": "%s"\n}\n' "$EXERCISE" > "$HOME_DIR/defaults.json"
+  echo "  • default exercise  → $EXERCISE (used by --init)"
+fi
 
 mkdir -p "$CLAUDE_SKILLS"
 for s in pushup-log pushup-setup; do

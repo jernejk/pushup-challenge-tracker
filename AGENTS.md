@@ -47,6 +47,18 @@ with `$PUSHUP_DIR`).
 - **Nagging**: handled by the `--hook` mode wired into Claude Code's Stop hook
   (see `hooks/README.md`). When it fires, ask for a set, log it, relay the standing.
 
+## Configurable bits worth knowing
+
+- **Exercise** is not hard-coded to push-ups — `config.json`'s `"exercise"` (set via
+  `install.sh --exercise`, `--init --exercise`, or by editing the file) drives all the
+  copy. Use whatever the user is actually counting (sit-ups, dumbbell curls, …).
+- **Completion actions** — after every `--log`, the tracker fires optional automation
+  from `config.json` `"actions"`: a shell `command` (event JSON on stdin + `PUSHUP_*`
+  env vars) and/or a `webhook_url` (event JSON POSTed). The event carries edge-crossing
+  flags `hit_today_min` / `hit_today_max` / `challenge_complete` that are true only on
+  the log that just crossed the line. This is the user's seam for custom automation;
+  failures there never break logging. See `examples/on-log.sh`.
+
 ## Data files (in `~/.config/pushup-challenge/`)
 
 - `config.json` — challenge settings (gitignored; user-specific).

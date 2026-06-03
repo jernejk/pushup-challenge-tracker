@@ -22,8 +22,13 @@ Counting curls or squats instead of push-ups? Set `"exercise"` in `config.json`.
 ```bash
 git clone https://github.com/jernejk/pushup-challenge-tracker.git
 cd pushup-challenge-tracker
-./install.sh
+./install.sh                       # tracks "push-ups" by default
+./install.sh --exercise sit-ups    # …or count whatever you like
 ```
+
+Counting something else? `--exercise "dumbbell curls"` (or `sit-ups`, `squats`, …) sets
+the default so `/pushup-log` logs that. You can also pick it per-setup with
+`tracker.py --init --exercise NAME`, or change `"exercise"` in `config.json` any time.
 
 That copies:
 - `tracker.py` → `~/.config/pushup-challenge/` (your data lives here too)
@@ -101,16 +106,48 @@ By default everything (config + log + scoreboard) lives in
    from a clone to keep your data inside the repo; it's gitignored).
 3. **XDG default** — `${XDG_CONFIG_HOME:-~/.config}/pushup-challenge/`.
 
+## Completion actions / webhooks (advanced)
+
+Want something to happen *after* you log — publish stats, ping a chat, flip a smart
+light, trigger a deploy? Set an action in `config.json`. Both are off by default:
+
+```jsonc
+"actions": {
+  "command": "~/bin/on-log.sh",          // runs after each log; event JSON on stdin + PUSHUP_* env
+  "webhook_url": "https://example.com/hook", // event JSON POSTed here
+  "webhook_timeout": 5
+}
+```
+
+Each log fires the action(s) with a JSON event:
+
+```jsonc
+{
+  "event": "log", "exercise": "push-ups", "reps": 20, "date": "2026-06-12",
+  "today_done": 70, "today_min": 69, "today_max": 138,
+  "cum_done": 540, "grand_total": 1654, "remaining": 1114, "days_left": 14,
+  "hit_today_min": true,        // these flags are true ONLY on the log that
+  "hit_today_max": false,       // just crossed that line — perfect for one-shot
+  "challenge_complete": false   // actions ("I just finished!")
+}
+```
+
+The `command` also gets every field as a `PUSHUP_*` env var. See
+[`examples/on-log.sh`](examples/on-log.sh) for a ready-to-copy handler. Actions are
+best-effort — if your command or webhook fails, logging still succeeds. (This is the
+seam to hang your own automation on, e.g. publishing to a site when the goal is hit.)
+
 ## Security 🛡️ (overkill edition)
 
 It's a stdlib-only script that appends numbers to a file you own, so... naturally it
-ships with four scanners. Run the full local sweep:
+ships with a security suite. Run the full local sweep:
 
 ```bash
-bash scripts/security/scan.sh      # Trivy + OSV-Scanner + Gitleaks + Bandit
+bash scripts/security/scan.sh      # Trivy + Gitleaks + Bandit
 ```
 
-Each tool is optional and skipped if not installed. Make it a pre-push gate:
+Each tool is optional — if it isn't installed the scan skips it and keeps going (it
+never errors just because you don't have Trivy). Make it a pre-push gate:
 
 ```bash
 git config core.hooksPath .githooks

@@ -19,14 +19,17 @@ Run the full local sweep before pushing:
 bash scripts/security/scan.sh
 ```
 
-It runs (each optional, skipped if not installed):
+It runs (each optional, skipped if not installed — the script never errors just
+because a tool is missing):
 
 | Tool | Catches |
 |------|---------|
 | [Trivy](https://aquasecurity.github.io/trivy/) | vulns, secrets, misconfigurations, license issues |
-| [OSV-Scanner](https://google.github.io/osv-scanner/) | known vulnerabilities |
 | [Gitleaks](https://github.com/gitleaks/gitleaks) | secrets in the tree + git history |
 | [Bandit](https://bandit.readthedocs.io/) | Python static-analysis issues |
+
+(There are no third-party dependencies, so a dependency/lockfile scanner like
+OSV-Scanner would have nothing to look at — it's deliberately not included.)
 
 Enable it as a pre-push gate:
 

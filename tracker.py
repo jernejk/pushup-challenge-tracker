@@ -26,7 +26,7 @@ Data lives next to this script (override the folder with $PUSHUP_DIR):
   config.json   your settings        log.jsonl   one {"ts","date","reps","note"}/line
   state.json    {"last_asked": ISO}  progress.md human-readable scoreboard
 """
-import sys, os, json, math, datetime, argparse
+import sys, os, json, math, datetime, argparse, subprocess, urllib.request  # nosec B404 - subprocess only runs the user's own opt-in action command
 
 def _script_dir():
     return os.path.dirname(os.path.abspath(__file__))
@@ -82,6 +82,13 @@ DEFAULTS = {
         "gap_below_min": 60,     # minutes between nags before the daily min is met
         "gap_after_min": 150,    # gentler cadence once you're banking extra
     },
+    # Optional automation fired after every successful --log. Both are off by
+    # default; this is the extension point for "do something when I log / finish".
+    "actions": {
+        "command": None,         # shell command; gets the event JSON on stdin + PUSHUP_* env vars
+        "webhook_url": None,     # http(s) URL; the event JSON is POSTed to it
+        "webhook_timeout": 5,    # seconds
+    },
 }
 
 
@@ -96,10 +103,12 @@ def load_config():
     except Exception:
         return None
     merged = dict(DEFAULTS)
-    merged.update({k: v for k, v in cfg.items() if k != "nag"})
-    nag = dict(DEFAULTS["nag"])
-    nag.update(cfg.get("nag", {}))
-    merged["nag"] = nag
+    nested = ("nag", "actions")
+    merged.update({k: v for k, v in cfg.items() if k not in nested})
+    for key in nested:
+        sub = dict(DEFAULTS[key])
+        sub.update(cfg.get(key, {}) or {})
+        merged[key] = sub
     return merged
 
 
@@ -256,6 +265,74 @@ def render(cfg):
         f.write("\n".join(out) + "\n")
 
 
+def build_event(cfg, reps, note):
+    """A JSON-able snapshot of what just happened, for webhooks / commands."""
+    rows = read_log()
+    today = now().strftime("%Y-%m-%d")
+    s = standing(cfg, rows, today)
+    prev_today = s["today_done"] - reps
+    prev_cum = s["cum_done"] - reps
+    return {
+        "event": "log",
+        "exercise": cfg["exercise"],
+        "reps": reps,
+        "note": note,
+        "date": today,
+        "ts": now().isoformat(timespec="seconds"),
+        "today_done": s["today_done"],
+        "today_min": s["today_min"],
+        "today_max": s["today_max"],
+        "cum_done": s["cum_done"],
+        "grand_total": s["grand_total"],
+        "remaining": s["remaining"],
+        "days_left": s["days_left"],
+        "buffer": s["buffer"],
+        # Edge-crossing flags so a handler can act only on the moment it matters.
+        "hit_today_min": prev_today < s["today_min"] <= s["today_done"],
+        "hit_today_max": prev_today < s["today_max"] <= s["today_done"],
+        "challenge_complete": prev_cum < s["grand_total"] <= s["cum_done"],
+    }
+
+
+def _run_webhook(url, payload, timeout):
+    if not str(url).lower().startswith(("http://", "https://")):
+        sys.stderr.write("  ↳ action: webhook_url must be http(s) — skipped\n")
+        return
+    try:
+        req = urllib.request.Request(
+            url, data=payload.encode("utf-8"),
+            headers={"Content-Type": "application/json"}, method="POST")
+        with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec B310 - scheme checked above
+            resp.read(1)
+        print("  ↳ webhook fired")
+    except Exception as e:
+        sys.stderr.write("  ↳ action: webhook failed: {}\n".format(e))
+
+
+def _run_command(cmd, payload, event):
+    env = dict(os.environ)
+    for k, v in event.items():
+        env["PUSHUP_" + k.upper()] = str(v)
+    try:
+        # User-configured command from their own config; event JSON on stdin,
+        # fields also exposed as PUSHUP_* env vars.
+        subprocess.run(cmd, shell=True, input=payload, text=True,  # nosec B602 - intentional: user's own opt-in command
+                       env=env, timeout=60, check=False)
+        print("  ↳ ran completion command")
+    except Exception as e:
+        sys.stderr.write("  ↳ action: command failed: {}\n".format(e))
+
+
+def fire_actions(cfg, event):
+    """Best-effort post-log automation. Never raises — logging must not depend on it."""
+    actions = cfg.get("actions") or {}
+    payload = json.dumps(event)
+    if actions.get("webhook_url"):
+        _run_webhook(actions["webhook_url"], payload, actions.get("webhook_timeout", 5))
+    if actions.get("command"):
+        _run_command(actions["command"], payload, event)
+
+
 def do_init(args):
     if os.path.exists(CONFIG) and not args.force:
         print("config.json already exists — pass --force to overwrite.")
@@ -264,8 +341,16 @@ def do_init(args):
     cfg["nag"] = dict(DEFAULTS["nag"])
     cfg["challenge"] = args.challenge
     cfg["total_target"] = args.total or CHALLENGE_TOTALS[args.challenge]
-    if args.exercise:
-        cfg["exercise"] = args.exercise
+    # Exercise: --exercise flag wins, else an install-time default (defaults.json
+    # written by install.sh --exercise), else the built-in "push-ups".
+    default_exercise = None
+    # No defaults.json (or unreadable) just means "fall back to push-ups".
+    try:
+        with open(os.path.join(HERE, "defaults.json")) as f:
+            default_exercise = json.load(f).get("exercise")
+    except Exception:  # nosec B110
+        pass
+    cfg["exercise"] = args.exercise or default_exercise or DEFAULTS["exercise"]
     today = datetime.date.today()
     cfg["start_date"] = args.start or today.isoformat()
     if args.end:
@@ -383,6 +468,7 @@ def main():
                 "date": n.strftime("%Y-%m-%d"),
                 "reps": int(a.log), "note": a.note}) + "\n")
         render(cfg)
+        fire_actions(cfg, build_event(cfg, int(a.log), a.note))
         print(fmt_standing(cfg, standing(cfg, read_log())))
         return 0
     if a.render:

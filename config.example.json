@@ -12,5 +12,10 @@
     "weekdays_only": true,
     "gap_below_min": 60,
     "gap_after_min": 150
+  },
+  "actions": {
+    "command": null,
+    "webhook_url": null,
+    "webhook_timeout": 5
   }
 }
