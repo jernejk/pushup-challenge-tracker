@@ -12,7 +12,7 @@ tracker only logs and nags locally — it never submits to the official website.
 
 3. Write the config (add --total / --start / --end / --force as needed):
 ```
-python3 ~/.pushup-challenge/tracker.py --init --challenge <half|full>
+python3 ~/.config/pushup-challenge/tracker.py --init --challenge <half|full>
 ```
 
 4. Relay the plan it prints (daily minimum, comfy-max, no-guilt reminder). Then tell them to

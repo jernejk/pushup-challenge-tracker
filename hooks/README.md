@@ -11,7 +11,7 @@ On every turn-end, Claude runs `tracker.py --hook`. If it's a weekday inside you
 window (9am–6pm by default) and enough time has passed since the last nudge, the hook
 asks Claude to prompt you for a set before it finishes — then you log it.
 
-All of this is configurable in `~/.pushup-challenge/config.json` under `"nag"`
+All of this is configurable in `~/.config/pushup-challenge/config.json` under `"nag"`
 (window hours, weekday-only, gap minutes). Set the window to nothing or delete the hook
 to stop nagging entirely.
 
@@ -27,7 +27,7 @@ into any existing `"hooks"` block — don't clobber other hooks):
       {
         "matcher": "",
         "hooks": [
-          { "type": "command", "command": "python3 ~/.pushup-challenge/tracker.py --hook" }
+          { "type": "command", "command": "python3 ~/.config/pushup-challenge/tracker.py --hook" }
         ]
       }
     ]

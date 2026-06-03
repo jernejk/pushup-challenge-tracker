@@ -24,7 +24,7 @@ This is a no-guilt tool. Internalize it:
 
 ## The tool
 
-`python3 ~/.pushup-challenge/tracker.py` (data + config live in that folder; override
+`python3 ~/.config/pushup-challenge/tracker.py` (data + config live in that folder; override
 with `$PUSHUP_DIR`).
 
 | Mode | What it does |
@@ -47,7 +47,7 @@ with `$PUSHUP_DIR`).
 - **Nagging**: handled by the `--hook` mode wired into Claude Code's Stop hook
   (see `hooks/README.md`). When it fires, ask for a set, log it, relay the standing.
 
-## Data files (in `~/.pushup-challenge/`)
+## Data files (in `~/.config/pushup-challenge/`)
 
 - `config.json` — challenge settings (gitignored; user-specific).
 - `log.jsonl` — one `{"ts","date","reps","note"}` per line. To fix a mistake, edit this

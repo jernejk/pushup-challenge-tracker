@@ -23,7 +23,7 @@ The tracker only logs + nags locally — it never submits to the official websit
 
 3. **Write the config:**
    ```bash
-   python3 ~/.pushup-challenge/tracker.py --init --challenge <half|full> [--total N] [--start YYYY-MM-DD] [--end YYYY-MM-DD]
+   python3 ~/.config/pushup-challenge/tracker.py --init --challenge <half|full> [--total N] [--start YYYY-MM-DD] [--end YYYY-MM-DD]
    ```
    (Add `--force` only if overwriting an existing config.)
 

@@ -12,14 +12,14 @@ where the user stands. This is personal logging + a running scoreboard only — 
 themselves.
 
 Tracker script (installed by this kit):
-`python3 ~/.pushup-challenge/tracker.py`
+`python3 ~/.config/pushup-challenge/tracker.py`
 
 ## Logging reps
 
 Parse the rep count from the user's message and run:
 
 ```bash
-python3 ~/.pushup-challenge/tracker.py --log <reps> --note "manual /pushup-log"
+python3 ~/.config/pushup-challenge/tracker.py --log <reps> --note "manual /pushup-log"
 ```
 
 Rep parsing:
@@ -38,7 +38,7 @@ guilt-trip.
 If the user just wants to see where they stand (no reps to add):
 
 ```bash
-python3 ~/.pushup-challenge/tracker.py --status
+python3 ~/.config/pushup-challenge/tracker.py --status
 ```
 
 Relay the output.
@@ -46,8 +46,8 @@ Relay the output.
 ## Notes
 
 - If there's no config yet, the script will say so — run the `pushup-setup` skill first
-  (or `python3 ~/.pushup-challenge/tracker.py --init --challenge half|full`).
-- The full scoreboard lives in `~/.pushup-challenge/progress.md` (rebuilt on every log).
-- To fix a bad entry, edit `~/.pushup-challenge/log.jsonl` directly, then run
-  `python3 ~/.pushup-challenge/tracker.py --render` to rebuild the scoreboard.
+  (or `python3 ~/.config/pushup-challenge/tracker.py --init --challenge half|full`).
+- The full scoreboard lives in `~/.config/pushup-challenge/progress.md` (rebuilt on every log).
+- To fix a bad entry, edit `~/.config/pushup-challenge/log.jsonl` directly, then run
+  `python3 ~/.config/pushup-challenge/tracker.py --render` to rebuild the scoreboard.
 - `$PUSHUP_DIR` overrides the data folder if the user installed it elsewhere.

@@ -28,11 +28,40 @@ Data lives next to this script (override the folder with $PUSHUP_DIR):
 """
 import sys, os, json, math, datetime, argparse
 
-HERE = os.environ.get("PUSHUP_DIR", os.path.dirname(os.path.abspath(__file__)))
-CONFIG = os.path.join(HERE, "config.json")
-STATE = os.path.join(HERE, "state.json")
-LOG = os.path.join(HERE, "log.jsonl")
-PROGRESS = os.path.join(HERE, "progress.md")
+def _script_dir():
+    return os.path.dirname(os.path.abspath(__file__))
+
+
+def _xdg_dir():
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    return os.path.join(base, "pushup-challenge")
+
+
+def data_dir():
+    """Where config/log/state/progress live. Resolution order:
+      1. $PUSHUP_DIR if set (explicit override)
+      2. repo-local: a config.json sitting next to this script
+      3. XDG default: ${XDG_CONFIG_HOME:-~/.config}/pushup-challenge
+    """
+    env = os.environ.get("PUSHUP_DIR")
+    if env:
+        return os.path.expanduser(env)
+    if os.path.exists(os.path.join(_script_dir(), "config.json")):
+        return _script_dir()
+    return _xdg_dir()
+
+
+# Populated by use_dir() at startup.
+HERE = CONFIG = STATE = LOG = PROGRESS = None
+
+
+def use_dir(d):
+    global HERE, CONFIG, STATE, LOG, PROGRESS
+    HERE = d
+    CONFIG = os.path.join(d, "config.json")
+    STATE = os.path.join(d, "state.json")
+    LOG = os.path.join(d, "log.jsonl")
+    PROGRESS = os.path.join(d, "progress.md")
 
 # Default whole-challenge rep totals. These are rough — check your own challenge
 # page and override with --total. (The site sets the number from a sobering stat.)
@@ -81,9 +110,10 @@ def read_log():
             for line in f:
                 line = line.strip()
                 if line:
+                    # Skip a malformed log line and keep going.
                     try:
                         rows.append(json.loads(line))
-                    except Exception:
+                    except Exception:  # nosec B110
                         pass
     return rows
 
@@ -279,10 +309,11 @@ def do_hook(cfg):
     st = load_state()
     last = st.get("last_asked")
     if last:
+        # A bad/missing last_asked timestamp shouldn't block a nudge.
         try:
             if (n - datetime.datetime.fromisoformat(last)).total_seconds() / 60.0 < gap:
                 return 0
-        except Exception:
+        except Exception:  # nosec B110
             pass
     st["last_asked"] = n.isoformat(timespec="seconds")
     save_state(st)
@@ -310,6 +341,9 @@ def main():
     ap.add_argument("--start", help="start date YYYY-MM-DD (default today)")
     ap.add_argument("--end", help="end date YYYY-MM-DD (default start + 23 days)")
     ap.add_argument("--force", action="store_true", help="overwrite an existing config.json")
+    ap.add_argument("--local", action="store_true",
+                    help="--init: store config/data next to this script (repo-local) "
+                         "instead of ~/.config/pushup-challenge")
     ap.add_argument("--log", type=int, metavar="REPS")
     ap.add_argument("--note", default="")
     ap.add_argument("--status", action="store_true")
@@ -318,8 +352,17 @@ def main():
     a = ap.parse_args()
 
     if a.init:
+        if os.environ.get("PUSHUP_DIR"):
+            target = os.path.expanduser(os.environ["PUSHUP_DIR"])
+        elif a.local:
+            target = _script_dir()
+        else:
+            target = _xdg_dir()
+        os.makedirs(target, exist_ok=True)
+        use_dir(target)
         return do_init(a)
 
+    use_dir(data_dir())
     cfg = load_config()
     if cfg is None:
         sys.stderr.write(

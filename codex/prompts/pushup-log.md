@@ -11,11 +11,11 @@ Parse a rep count from that input:
 
 If there are reps to log, run:
 ```
-python3 ~/.pushup-challenge/tracker.py --log <reps> --note "manual /pushup-log"
+python3 ~/.config/pushup-challenge/tracker.py --log <reps> --note "manual /pushup-log"
 ```
 If it's just a status check, run:
 ```
-python3 ~/.pushup-challenge/tracker.py --status
+python3 ~/.config/pushup-challenge/tracker.py --status
 ```
 
 Then relay the standing the script prints. Keep the tone light and no-guilt: the daily

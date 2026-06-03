@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Install the Push-Up Challenge tracker globally:
-#   • tracker.py            -> ~/.pushup-challenge/
+#   • tracker.py            -> ~/.config/pushup-challenge/
 #   • Claude Code skills    -> ~/.claude/skills/{pushup-log,pushup-setup}
 #   • Codex prompts         -> ~/.codex/prompts/{pushup-log,pushup-setup}.md
 # Re-run after a `git pull` to update. Your data (config/log) is never touched.
 set -euo pipefail
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-HOME_DIR="$HOME/.pushup-challenge"
+HOME_DIR="$HOME/.config/pushup-challenge"
 CLAUDE_SKILLS="$HOME/.claude/skills"
 CODEX_PROMPTS="$HOME/.codex/prompts"
 
@@ -36,11 +36,11 @@ Done! Next steps:
   1. Set up your challenge (asks half vs full):
        /pushup-setup            (in Claude Code or Codex)
      …or directly:
-       python3 ~/.pushup-challenge/tracker.py --init --challenge half   # or: full
+       python3 ~/.config/pushup-challenge/tracker.py --init --challenge half   # or: full
 
   2. Log a set any time:
        /pushup-log 20           …or "I did 20 push-ups"
-       python3 ~/.pushup-challenge/tracker.py --log 20
+       python3 ~/.config/pushup-challenge/tracker.py --log 20
 
   3. Check your standing:
        /pushup-log              (no number)

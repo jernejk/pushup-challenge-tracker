@@ -8,3 +8,7 @@ progress.md
 .DS_Store
 *.swp
 __pycache__/
+
+# Security scan artifacts
+*.sarif
+trivy-results.*
