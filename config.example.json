@@ -1,0 +1,16 @@
+{
+  "exercise": "push-ups",
+  "challenge": "half",
+  "total_target": 1654,
+  "start_date": "2026-06-03",
+  "end_date": "2026-06-26",
+  "min_per_day": null,
+  "max_per_day": null,
+  "nag": {
+    "window_start": 9,
+    "window_end": 18,
+    "weekdays_only": true,
+    "gap_below_min": 60,
+    "gap_after_min": 150
+  }
+}

@@ -1,0 +1,10 @@
+# Personal data — never commit
+config.json
+log.jsonl
+state.json
+progress.md
+
+# OS / editor cruft
+.DS_Store
+*.swp
+__pycache__/
